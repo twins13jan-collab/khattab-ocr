@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Tesseract (Arabic) and Poppler
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ara poppler-utils
+      - run: pip install . pytest
+      - run: pytest -v
+      - name: Run the tool on the public sample
+        run: |
+          khattab-ocr examples/fatiha-sample.pdf --strip-diacritics -o out.txt
+          khattab-ocr examples/fatiha-sample.pdf --format cards -o cards.json
+          cat out.txt
+          grep -q "الرحمن" out.txt
+          python -c "import json;c=json.load(open('cards.json'));assert c, 'no cards'"
